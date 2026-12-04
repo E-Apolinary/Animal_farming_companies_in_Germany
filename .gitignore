@@ -29,3 +29,8 @@ data/processed/website_verification.csv
 # Temporary files
 *.tmp
 *.log
+
+# Tool logs, local dbt credentials, test cache
+logs/
+dbt_version/profiles.yml
+.pytest_cache/

@@ -1,0 +1,20 @@
+# Runs the test suite on every push and pull request.
+# The tests use only the committed CSVs and pure functions: no scraping,
+# no database and no Databricks, so they are fast and need no secrets.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q

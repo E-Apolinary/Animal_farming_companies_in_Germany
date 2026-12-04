@@ -12,8 +12,9 @@ models:
     columns:
       - name: company_id
         description: >
-          'COMP_' + first 20 hex characters of SHA-256(normalised name).
-          Stable across runs and identical to the Python pipeline's IDs.
+          'COMP_' + first 20 hex characters of SHA-256(silver name_key).
+          Stable across runs and identical to the Python pipeline's IDs
+          (checked in tests/test_pipeline.py).
         data_tests:
           - unique
           - not_null

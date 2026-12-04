@@ -13,16 +13,24 @@ Companies are matched on a normalised name (case, accents, punctuation
 and spacing ignored). Companies sharing a website domain are reported
 for manual review, because they may be related (subsidiaries, brands).
 
-The final dataset is exported to data/processed/resolved_companies.csv.
+Exports (data/processed/):
+    resolved_companies.csv     the final dataset, one row per company
+    discovery_candidates.csv   the staging table, the bronze input of the
+                               dbt version (dbt_version/); semicolon-separated,
+                               one record per line, ids identical to SQLite
 """
 
+import csv
 import hashlib
 import re
 import unicodedata
 from collections import defaultdict
 from urllib.parse import urlparse
 
-from common import PROCESSED_DIR, connect, normalize_url, print_banner, save_csv
+from common import (
+    FIELDS, PROCESSED_DIR, clean, connect, display_path, normalize_url,
+    print_banner, save_csv,
+)
 
 
 # --------------------------------------------------
@@ -30,8 +38,10 @@ from common import PROCESSED_DIR, connect, normalize_url, print_banner, save_csv
 # --------------------------------------------------
 
 CSV_PATH = PROCESSED_DIR / "resolved_companies.csv"
+STAGING_CSV_PATH = PROCESSED_DIR / "discovery_candidates.csv"
 
 EXPORT_FIELDS = ["company_id", "company_name", "city", "website", "sectors", "sources"]
+STAGING_FIELDS = ["id", *FIELDS]
 
 
 # --------------------------------------------------
@@ -170,6 +180,27 @@ def export_companies(conn):
     save_csv([dict(row) for row in rows], CSV_PATH, fields=EXPORT_FIELDS)
 
 
+def export_staging(conn):
+    """
+    Write discovery_candidates for upload to the dbt bronze layer.
+
+    Line breaks inside a description are collapsed to spaces, so every
+    record is exactly one line. CSV uploaders that ignore quoted line
+    breaks would otherwise split a record and shift its columns.
+    No byte-order mark, so the first column is read as "id".
+    """
+    rows = conn.execute(
+        f"SELECT {', '.join(STAGING_FIELDS)} FROM discovery_candidates ORDER BY id"
+    ).fetchall()
+
+    with STAGING_CSV_PATH.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.writer(file, delimiter=";")
+        writer.writerow(STAGING_FIELDS)
+        writer.writerows([row["id"], *(clean(row[f]) for f in FIELDS)] for row in rows)
+
+    print("CSV saved:", display_path(STAGING_CSV_PATH), f"({len(rows)} rows)")
+
+
 def print_summary(conn):
     def count(sql):
         return conn.execute(sql).fetchone()[0]
@@ -201,6 +232,7 @@ def main():
         print_summary(conn)
         report_shared_domains(conn)
         export_companies(conn)
+        export_staging(conn)
 
 
 if __name__ == "__main__":

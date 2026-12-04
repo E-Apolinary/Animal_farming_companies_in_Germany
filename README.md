@@ -18,9 +18,12 @@ related to livestock at all.
 This project turns those scattered sources into one queryable dataset that
 answers questions such as *which companies operate in pig genetics?*,
 *which dairy processors are confirmed by more than one source?* or
-*where in Germany is the industry concentrated?* It is designed as the
-foundation for analysing employers in the sector: the target schema already
-contains tables for verified company profiles, sites and job openings.
+*where in Germany is the industry concentrated?*
+
+**Scope:** this project only sources companies: who they are, where they
+are, what sector they work in and which directories list them. Company
+profiles (size, revenue), sites and job openings are out of scope and
+belong to a separate project that uses this dataset as its input.
 
 ## Results
 
@@ -44,6 +47,7 @@ flowchart LR
     C -.->|updates sector| B
     B -->|step 20<br>entity resolution| D[(resolved_companies<br>+ sectors + sources)]
     D --> E[resolved_companies.csv<br>data quality report]
+    B -.->|staging export| F[dbt on Databricks<br>bronze → silver → gold]
 ```
 
 | Step | Script | What it does |
@@ -53,7 +57,7 @@ flowchart LR
 | 16–17 | `16_classify_…`, `17_enrich_…` | Read machinery makers' websites and label them by livestock relevance (keywords) |
 | 18 | `18_enrich_dairy_export_contacts.py` | Fill missing contact details from company profile pages |
 | 19 | `19_qualify_livestock_producers.py` | Label farms by the animals their website mentions |
-| 20 | `20_resolve_companies.py` | Merge duplicates across sources into one row per company and export the final CSV |
+| 20 | `20_resolve_companies.py` | Merge duplicates across sources into one row per company; export the final CSV and the staging CSV for dbt |
 
 ### Sources
 
@@ -95,9 +99,30 @@ flowchart LR
 - **Lineage.** Every resolved company links back to the exact staging rows and
   sources it was built from.
 
+## dbt version
+
+[dbt_version/](dbt_version/) rebuilds step 20 as a dbt project on Databricks
+in three layers: **bronze** (the uploaded staging CSV), **silver** (cleaned
+listings) and **gold** (one row per company, with richer contact fields,
+source counts and review flags). It produces the same 950 companies with
+the same IDs as Python; the test suite checks this.
+Setup and commands are in [dbt_version/README.md](dbt_version/README.md).
+
+## Tests
+
+```bash
+python -m pytest -q
+```
+
+The suite (in [tests/](tests/)) covers the shared helpers, the matching
+rule (including its dbt copy), the livestock classifier and the
+integrity of the committed CSVs. It needs no network or database
+and runs on every push through GitHub Actions.
+
 ## Project structure
 
 ```
+├── .github/workflows/       # CI: runs the tests on every push
 ├── data/
 │   ├── raw/                 # one CSV per source (output of steps 02-15)
 │   ├── processed/           # classification evidence and the final company list
@@ -110,6 +135,9 @@ flowchart LR
 │   └── 01_ … 20_*.py        # one script per pipeline step
 ├── sql/
 │   └── schema.sql           # every table, with comments
+├── dbt_version/             # dbt + Databricks version of the transformation
+├── docs/                    # project blueprint checklist (PDF + editable HTML)
+├── tests/                   # pytest suite
 └── requirements.txt
 ```
 
@@ -134,21 +162,18 @@ between requests. Then open the notebook to see the quality report.
 - **Keyword classification has low recall.** 128 of 155 machinery makers
   remain "unknown", either because their website could not be read or because
   it does not use the keywords. A text classifier or manual review would help.
-- **Crop-only detection in step 19 never fires.** The text is casefolded,
-  which turns "ß" into "ss", so the patterns containing "ausschließlich" cannot
-  match. The fix is one line; it is left out so that the published results stay
-  reproducible.
 - **Name-based matching.** Entity resolution matches on normalised names, so
   "Company GmbH" and "Company Deutschland GmbH" stay separate. Companies that
-  share a website domain are listed for manual review.
+  share a website domain are listed for manual review (step 20 output, and
+  the `shares_website` flag in dbt gold).
 - **Source errors are kept as published.** The audit found 3 foreign BRS
   members and 6 malformed contact values. They are documented in the notebook
-  rather than silently changed.
+  rather than silently changed. The dbt silver layer sets invalid emails
+  and postcodes to NULL; the Python output keeps them unchanged.
 
 ## Roadmap
 
-- Fill the target model (`companies`, `locations`, `jobs`) with verified
-  profiles, company size and current job openings.
-- Add a cleaning step for the source errors found by the audit.
+- Remove the 3 foreign BRS members (the dbt silver layer already nulls
+  invalid emails and postcodes).
 - Replace the keyword lists with a trained text classifier and measure its
   precision and recall against a labelled sample.

@@ -92,11 +92,10 @@ PATTERNS = {
 }
 
 # Must state explicitly that crop farming is the ONLY activity.
-# NOTE: classify() casefolds the text, which turns "ß" into "ss", so the
-# two patterns containing "ß" can never match. Kept as-is to preserve
-# the published results; see README "Known limitations".
+# classify() casefolds the text ("ß" -> "ss"), so the patterns are
+# casefolded too; otherwise "ausschließlich" could never match.
 CROP_ONLY_PATTERNS = [
-    re.compile(p) for p in (
+    re.compile(p.casefold()) for p in (
         r"\bausschließlich(?:er|e|es)?\s+ackerbau\b",
         r"\breiner\s+ackerbaubetrieb\b",
         r"\bspezialisiert\s+ausschließlich\s+auf\s+ackerbau\b",

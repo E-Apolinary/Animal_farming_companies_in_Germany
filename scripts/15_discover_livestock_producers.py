@@ -5,8 +5,8 @@ Source: IMA (information.medien.agrar) directory of livestock farms
 taking part in its "Einsichten in die Tierhaltung" project.
 
 The directory is paged (20 farms per page). Only farms whose name shows
-a corporate legal form (GmbH, AG, eG, KG, ...) are kept, because family
-farms are rarely employers. Each kept farm's profile page supplies
+a corporate legal form (GmbH, AG, eG, KG, ...) are kept, because the
+dataset lists companies, not family farms. Each kept farm's profile page supplies
 postcode, city, federal state and website. Step 19 later checks the
 websites to find out which animals each farm keeps.
 """

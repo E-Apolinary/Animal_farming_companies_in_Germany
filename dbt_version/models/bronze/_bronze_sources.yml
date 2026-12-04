@@ -2,7 +2,7 @@ version: 2
 
 sources:
   - name: bronze
-    description: Raw uploads of the Python pipeline outputs.
+    description: Raw upload of the Python pipeline output (see dbt_version/README.md).
     database: workspace            # catalog
     schema: animal_farming_raw
     tables:
@@ -10,7 +10,7 @@ sources:
         identifier: discovery_candidates   # physical table name
         description: >
           One row per company per source directory
-          (data/processed/discovery_candidates.csv).
+          (data/processed/discovery_candidates.csv, written by step 20).
         columns:
           - name: id
             data_tests:
@@ -34,3 +34,4 @@ sources:
             data_tests:
               - not_null
           - name: collected_at
+

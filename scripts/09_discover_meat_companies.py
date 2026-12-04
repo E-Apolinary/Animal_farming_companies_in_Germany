@@ -25,7 +25,7 @@ SOURCE_NAME = "VDF Meat Industry Member Directory - Slaughtering"
 SECTOR = "Meat Processing and Slaughtering"
 DESCRIPTION = "VDF member listed in the slaughtering category."
 
-# Small local butcher shops are not industrial employers.
+# Small local butcher shops are craft businesses, not industrial companies.
 EXCLUDED_TERM = "landmetzgerei"
 
 

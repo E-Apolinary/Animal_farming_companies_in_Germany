@@ -25,7 +25,7 @@
 --
 -- Steps
 --   1. listings    read silver
---   2. keyed       build the matching key and company_id for each listing
+--   2. with_ids    company_id from silver's name_key for each listing
 --   3. merged      group listings into one row per company
 --   4. final       flag companies that share a website with another company
 -- =============================================================================
@@ -38,36 +38,23 @@ with listings as (
 
 
 -- -----------------------------------------------------------------------------
--- Step 2: matching key and company ID
+-- Step 2: company ID
 --
--- name_key, read from the inside out:
---   lower(...)                 ignore upper/lower case
---   [^\p{L}\p{N}_\s] -> ' '    anything that is not a letter, digit,
---                              underscore or space becomes a space
---                              (same as Python's [^\w\s])
---   \s+ -> ' ' and trim        collapse runs of spaces, strip the ends
--- Note: Python also applies Unicode NFKC and casefold (ß -> ss). Spark SQL
--- has no equivalent, so names differing only by "ß" vs "ss" stay separate.
+-- name_key comes from silver (macro name_key, built from the raw name):
+-- lower case, ß -> ss, symbols -> spaces, spaces collapsed.
 --
 -- company_id = 'COMP_' + first 20 hex characters of SHA-256(name_key).
 -- The same name always gives the same ID, so IDs are stable across runs and
--- identical to the IDs produced by the Python pipeline.
+-- identical to the IDs produced by the Python pipeline (checked in
+-- tests/test_pipeline.py).
 -- -----------------------------------------------------------------------------
-keyed as (
-    select
-        *,
-        {{ name_key('company') }}   as name_key
-    from listings
-),
-
-
 with_ids as (
 
     select
         concat('COMP_', left(sha2(name_key, 256), 20))          as company_id,
         *
 
-    from keyed
+    from listings
     where name_key <> ''    -- a name made only of symbols cannot be matched
 
 ),

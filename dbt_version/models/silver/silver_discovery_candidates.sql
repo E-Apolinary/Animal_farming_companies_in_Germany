@@ -42,6 +42,10 @@ trimmed as (
             '\\s{2,}', ' '
         )                                                       as company,
 
+        -- matching key for gold, built from the RAW name (see the macro):
+        -- the cleaning above deletes "/" and "+", which would merge words
+        {{ name_key('source.company') }}                        as name_key,
+
         {%- for col in ['sector', 'city', 'address', 'website', 'email',
                         'phone', 'description', 'source_name', 'source_url'] %}
         nullif(trim(cast({{ col }} as string)), '')             as {{ col }},
@@ -68,6 +72,7 @@ normalised as (
     select
         id,
         company,
+        name_key,
 
         -- some sources only give a placeholder sector ending in
         -- "- ... Unverified"; keep the sector name and flag it instead
@@ -138,7 +143,7 @@ normalised as (
         -- where the row came from; gold uses these to count and list sources
         source_name,
         source_url,
-       cast(collected_at as timestamp)                         as collected_at
+        collected_at
 
     from trimmed
 

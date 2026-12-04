@@ -16,6 +16,11 @@ models:
       - name: company
         data_tests:
           - not_null
+      - name: name_key
+        description: >
+          Matching key built from the raw company name (macro name_key):
+          lower case, ß -> ss, symbols -> spaces. Gold hashes it into
+          company_id. Identical to normalize_name() in the Python pipeline.
       - name: sector
         description: Sector without the "Unverified" suffix.
         data_tests:
