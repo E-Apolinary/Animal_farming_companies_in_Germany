@@ -34,3 +34,6 @@ data/processed/website_verification.csv
 logs/
 dbt_version/profiles.yml
 .pytest_cache/
+
+# Personal project blueprint (not shared)
+docs/project_blueprint_checklist.*
