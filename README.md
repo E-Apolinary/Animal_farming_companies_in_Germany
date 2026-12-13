@@ -1,3 +1,5 @@
+#Dashboard access
+https://e-apolinary-animal-farming-companies-in-germany-app-oyo1zc.streamlit.app/
 # Animal Farming Companies in Germany
 
 A data pipeline that builds a **single, deduplicated database of companies
