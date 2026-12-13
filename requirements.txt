@@ -10,3 +10,8 @@ ipykernel==7.4.0
 
 # Tests (tests/)
 pytest==9.2.0
+
+# Web app (app/)
+streamlit
+pgeocode
+pydeck
